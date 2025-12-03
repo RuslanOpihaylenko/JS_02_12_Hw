@@ -1,0 +1,89 @@
+const canvas = document.getElementById("canvas")  as HTMLCanvasElement;
+const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+canvas.width = window.innerWidth; // полотно на весь екран
+canvas.height = window.innerHeight;
+type Cord = [number,number]|"mouseup";
+let coords:Cord[] = []; // масив координат
+
+const radius = 5;
+
+let isMouseDown = false; // чи затиснута миша
+
+context.lineWidth = radius * 2; // товщина лінії у пікселях
+
+canvas.addEventListener("mousedown", () => {
+  isMouseDown = true; // початок малювання
+});
+
+canvas.addEventListener("mouseup", () => {
+  context.beginPath(); // новий шлях
+  coords.push("mouseup"); // маркер розриву
+  isMouseDown = false; // кінець малювання
+});
+
+canvas.addEventListener("mousemove", (event:MouseEvent) => {
+  if (isMouseDown) {
+    coords.push([event.clientX, event.clientY]); // запис координат
+    context.lineTo(event.clientX, event.clientY); // лінія
+    context.stroke();
+    context.beginPath();
+    context.arc(event.clientX, event.clientY, radius, 0, 2 * Math.PI); // крапка
+    context.fill();
+    context.beginPath();
+    context.moveTo(event.clientX, event.clientY); // початок нової лінії
+  }
+});
+
+document.addEventListener("keydown", (event:KeyboardEvent) => {
+  if (event.key === "Delete") {
+    // Delete
+    clear();
+  }
+  if (event.key === "s") {
+    // S — зберегти
+    localStorage.setItem("coords", JSON.stringify(coords));
+  }
+  if (event.key === "Enter") {
+    // Enter — відтворити
+    clear();
+    const saved = localStorage.getItem("coords");
+    if(saved){
+        coords = JSON.parse(saved) as Cord[];
+    }
+  }
+});
+
+function clear() {
+  context.clearRect(0, 0, canvas.width, canvas.height); // очистити полотно
+}
+
+function draw() {
+  const timer = setInterval(() => {
+    if (coords.length === 0) {
+      // кінець масиву
+      clearInterval(timer);
+      context.beginPath();
+      return;
+    }
+
+    const coord = coords.shift()!; // беремо першу точку
+
+    if (coord === "mouseup") {
+      // розрив лінії
+      context.beginPath();
+      return;
+    }
+
+   const [x, y] = coord;
+
+    context.lineTo(x, y); // малюємо відтворення
+    context.stroke();
+
+    context.beginPath();
+    context.arc(x, y, radius, 0, 2 * Math.PI);
+    context.fill();
+
+    context.beginPath();
+    context.moveTo(x, y);
+  }, 20);
+}
